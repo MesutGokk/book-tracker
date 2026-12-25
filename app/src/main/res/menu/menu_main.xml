@@ -13,4 +13,10 @@
         android:title="Show only unread"
         app:showAsAction="never" />
 
+    <!-- Menu item -->
+    <item
+        android:id="@+id/action_search_online"
+        android:title="Search Open Library"
+        app:showAsAction="never" />
+
 </menu>

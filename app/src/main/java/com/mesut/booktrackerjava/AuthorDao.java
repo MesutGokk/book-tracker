@@ -10,9 +10,11 @@ import androidx.room.Query;
 import java.util.List;
 
 // Data Access Object (DAO) for performing CRUD operations on the authors table.
-
 @Dao
 public interface AuthorDao {
+
+    @Query("SELECT * FROM authors WHERE LOWER(name) = LOWER(:name) LIMIT 1")
+    Author findByName(String name);
 
     @Query("SELECT * FROM authors ORDER BY name ASC")
     LiveData<List<Author>> getAllAuthors();

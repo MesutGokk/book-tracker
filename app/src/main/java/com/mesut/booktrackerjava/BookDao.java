@@ -21,6 +21,9 @@ public interface BookDao {
     @Query("SELECT * FROM books WHERE id = :bookId LIMIT 1")
     Book getBookByIdSync(int bookId);
 
+    @Query("SELECT * FROM books WHERE LOWER(title) = LOWER(:title) AND author_id = :authorId LIMIT 1")
+    Book findByTitleAndAuthor(String title, int authorId);
+
     @Insert
     void insertBook(Book book);
 

@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
+import androidx.room.Transaction;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
@@ -26,7 +27,6 @@ public abstract class AppDatabase extends RoomDatabase {
     private static volatile AppDatabase INSTANCE;
 
     // Single thread background executor for all database write operations.
-
     public static final ExecutorService databaseWriteExecutor = Executors.newSingleThreadExecutor();
 
     /**
@@ -51,17 +51,54 @@ public abstract class AppDatabase extends RoomDatabase {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(
-                            context.getApplicationContext(),
-                            AppDatabase.class,
-                            "book_tracker_db"
-                        )
-                        .addMigrations(MIGRATION_1_2)
-                        .addCallback(sRoomDatabaseCallback)
-                        .build();
+                                    context.getApplicationContext(),
+                                    AppDatabase.class,
+                                    "book_tracker_db"
+                            )
+                            .addMigrations(MIGRATION_1_2)
+                            .addCallback(sRoomDatabaseCallback)
+                            .build();
                 }
             }
         }
         return INSTANCE;
+    }
+
+    /**
+     * Atomically imports a book from Open Library inside a single Room transaction.
+     * Finds or creates the author, then inserts the book only if it does not already exist.
+     *
+     * @return true if the book was newly inserted, false if it already existed.
+     */
+    @Transaction
+    public boolean importBookFromOpenLibrary(String title, String authorName, int year) {
+        String cleanTitle = title == null ? "Untitled" : title.trim();
+        String cleanAuthor = (authorName == null || authorName.trim().isEmpty())
+                ? "Unknown Author" : authorName.trim();
+
+        AuthorDao authorDao = authorDao();
+        BookDao bookDao = bookDao();
+
+        // 1. Find existing author or create a new one
+        Author existingAuthor = authorDao.findByName(cleanAuthor);
+        int authorId;
+        if (existingAuthor != null) {
+            authorId = existingAuthor.id;
+        } else {
+            Author newAuthor = new Author(cleanAuthor, "Unknown");
+            authorId = (int) authorDao.insertAuthor(newAuthor);
+        }
+
+        // 2. Check if the book already exists for this author ("never twice")
+        Book existingBook = bookDao.findByTitleAndAuthor(cleanTitle, authorId);
+        if (existingBook != null) {
+            return false;
+        }
+
+        // 3. Insert the new book with a default rating of 3 and is_read = 0 (unread)
+        Book newBook = new Book(cleanTitle, year, 3, authorId, 0);
+        bookDao.insertBook(newBook);
+        return true;
     }
 
     /**

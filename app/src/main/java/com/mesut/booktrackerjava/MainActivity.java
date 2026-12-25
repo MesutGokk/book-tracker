@@ -158,11 +158,13 @@ public class MainActivity extends AppCompatActivity {
         }
         return true;
     }
-
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
-        if (id == R.id.action_authors) {
+        if (id == R.id.action_search_online) {
+            startActivity(new Intent(this, SearchBooksActivity.class));
+            return true;
+        } else if (id == R.id.action_authors) {
             startActivity(new Intent(this, AuthorsActivity.class));
             return true;
         } else if (id == R.id.action_show_only_unread) {
