@@ -13,6 +13,7 @@
         android:background="#2E7D32"
         app:title="Search Open Library"
         app:titleTextColor="@android:color/white"
+        app:navigationIcon="?attr/homeAsUpIndicator"
         app:navigationIconTint="@android:color/white" />
 
     <!-- Search input and button -->
